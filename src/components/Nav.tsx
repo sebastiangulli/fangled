@@ -90,6 +90,7 @@ export function Nav() {
 
         <nav aria-label="Primary" className="hidden lg:block">
           <ul className="flex items-center gap-0.5">
+            {/* Button's ::after bridges the strip between it and the pill's bottom edge (where the menu starts), so a slow cursor doesn't fire mouseleave. */}
             <li ref={megaRef} onMouseLeave={() => setMega(false)}>
               <button
                 type="button"
@@ -97,7 +98,7 @@ export function Nav() {
                 aria-controls="mega-menu"
                 onClick={() => setMega(!mega)}
                 onMouseEnter={() => setMega(true)}
-                className={`flex items-center gap-1 rounded-full px-3.5 py-2 text-small font-medium transition-colors ${inServices ? 'text-brand' : 'text-ink-2 hover:text-ink'}`}
+                className={`relative flex items-center gap-1 rounded-full px-3.5 py-2 text-small after:absolute after:inset-x-0 after:top-full after:h-4 after:content-[''] ${mega ? '' : 'after:hidden'} font-medium transition-colors ${inServices ? 'text-brand' : 'text-ink-2 hover:text-ink'}`}
               >
                 {site.nav.servicesLabel}
                 <ChevronDown aria-hidden="true" className={`h-4 w-4 transition-transform duration-200 ${mega ? 'rotate-180' : ''}`} />
