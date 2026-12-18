@@ -1,4 +1,51 @@
-// Decap CMS GitHub login (was api/auth.js + api/callback.js on Vercel). Everything else is static assets.
+// Decap CMS GitHub login, sitemap, and the app's HTML for every page but the home (a static asset).
+import about from './src/content/about.json'
+import contact from './src/content/contact.json'
+import globalTrade from './src/content/global-trade.json'
+import marketing from './src/content/marketing.json'
+import podcasts from './src/content/podcasts.json'
+import privacy from './src/content/privacy.json'
+import products from './src/content/products.json'
+
+const SITE = 'https://fangledgroup.com'
+
+// Keep in sync with the routes in src/App.tsx: a path missing here answers 404.
+const PAGES = {
+  '/about': about,
+  '/marketing-and-sales-consulting': marketing,
+  '/global-trade-and-sourcing': globalTrade,
+  '/podcasts': podcasts,
+  '/contact': contact,
+  '/privacy': privacy,
+  ...Object.fromEntries(Object.entries(products.items).map(([slug, p]) => [`/products/${slug}`, { title: p.title, intro: p.subtitle }])),
+}
+
+function sitemap() {
+  const urls = ['/', ...Object.keys(PAGES)].map((path) => `<url><loc>${SITE}${path}</loc></url>`).join('')
+  return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>`, {
+    headers: { 'Content-Type': 'application/xml; charset=utf-8' },
+  })
+}
+
+async function page(req, env, pathname) {
+  const path = pathname.replace(/\/+$/, '')
+  const meta = Object.hasOwn(PAGES, path) ? PAGES[path] : null
+  const app = await env.ASSETS.fetch(new Request(new URL('/', req.url)))
+  const html = new Response(app.body, { status: meta ? 200 : 404, headers: { 'Content-Type': 'text/html; charset=utf-8' } })
+  const rewriter = new HTMLRewriter()
+  if (!meta) return rewriter.on('link[rel="canonical"], meta[property^="og:"]', { element: (el) => void el.remove() }).transform(html)
+
+  const title = meta.docTitle ?? `${meta.title.replace(/\.$/, '')} | Fangled Group` // same rule as PageHeader
+  const content = (value) => ({ element: (el) => void el.setAttribute('content', value) })
+  return rewriter
+    .on('title', { element: (el) => void el.setInnerContent(title) })
+    .on('link[rel="canonical"]', { element: (el) => void el.setAttribute('href', SITE + path) })
+    .on('meta[property="og:url"]', content(SITE + path))
+    .on('meta[property="og:title"]', content(title))
+    .on('meta[name="description"], meta[property="og:description"]', content(meta.intro))
+    .transform(html)
+}
+
 const COOKIE = 'HttpOnly; Secure; SameSite=Lax; Path=/api'
 
 function auth(req, env) {
@@ -49,6 +96,7 @@ export default {
     const { pathname } = new URL(req.url)
     if (pathname === '/api/auth') return auth(req, env)
     if (pathname === '/api/callback') return callback(req, env)
-    return env.ASSETS.fetch(req)
+    if (pathname === '/sitemap.xml') return sitemap()
+    return page(req, env, pathname)
   },
 }

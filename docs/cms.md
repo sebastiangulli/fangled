@@ -1,6 +1,6 @@
 # Editar los textos del sitio (Decap CMS)
 
-Los textos viven en `src/content/*.json`. El panel `/admin` (Decap CMS) los edita y hace commit a `main` en GitHub; Vercel redeploya solo (~1 min).
+Los textos viven en `src/content/*.json`. El panel `/admin` (Decap CMS) los edita y hace commit a `main` en GitHub; Cloudflare (Workers Builds) redeploya solo (~1 min).
 
 ## Puesta en marcha (una sola vez)
 
@@ -8,7 +8,7 @@ Los textos viven en `src/content/*.json`. El panel `/admin` (Decap CMS) los edit
    - Homepage URL: la URL de producción (ej. `https://fangledgroup.com`).
    - Authorization callback URL: `https://<tu-dominio>/api/callback`.
    - Copiá el *Client ID* y generá un *Client secret*.
-2. **Vercel** → proyecto → Settings → Environment Variables (Production): `GITHUB_CLIENT_ID` y `GITHUB_CLIENT_SECRET`. Redeploy.
+2. **Cloudflare** → Workers → `fangled` → Settings → Variables and Secrets: `GITHUB_CLIENT_ID` y `GITHUB_CLIENT_SECRET`, tipo Secret.
 3. **Acceso de Andrew**: que cree una cuenta gratis en GitHub y agregalo como colaborador (permiso *Write*) en `sebastiangulli/fangled`. Tiene que aceptar la invitación por email.
 4. **Merge a `main`**: la config apunta a la rama `main`, así que `/admin` funciona cuando este cambio esté ahí.
 
@@ -31,5 +31,5 @@ Andrew entra en `https://<tu-dominio>/admin` → *Login with GitHub*.
 - Local: `/admin` necesita el login de GitHub en un dominio real; en local editá los JSON a mano.
 - El dominio de producción está fijo en `base_url` de `public/admin/config.yml`; si cambia el dominio, actualizalo ahí y en la OAuth App.
 - **Vista previa en vivo**: el panel derecho de `/admin` renderiza las páginas reales del sitio con el borrador (`src/admin-preview.tsx`, compilado a `dist/admin/preview.js|css` por `vite build --mode admin-preview` dentro de `npm run build`; lo carga `public/admin/register.js`). Los datos derivados deben calcularse en render (funciones como `practices()`), no al importar, para que el preview vea los cambios.
-
-- **Deploys de `main`**: Vercel Hobby solo despliega commits de miembros del equipo si el repo es privado. El repo es público para que los commits de Andrew (vía el CMS) se desplieguen. Si se vuelve privado, hace falta Vercel Pro con Andrew como miembro.
+- **Agregar una página**: sumala a `src/App.tsx` y también a `PAGES` en `worker.js` (título, canonical y sitemap); si falta ahí, responde 404. Los productos nuevos se suman solos.
+- **Formulario de contacto**: envía a `https://andrewdeutsch.com/api/contact`, que le manda el email a Andrew.

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { CircleCheck } from 'lucide-react'
+import { CircleAlert, CircleCheck } from 'lucide-react'
 import { COMPANY } from '../data/site'
 import contact from '../content/contact.json'
 import { Button } from './Button'
@@ -16,6 +16,7 @@ function Field({
   textarea,
   type = 'text',
   autoComplete,
+  maxLength,
   className = '',
 }: {
   name: string
@@ -25,6 +26,7 @@ function Field({
   textarea?: boolean
   type?: string
   autoComplete?: string
+  maxLength?: number
   className?: string
 }) {
   const float =
@@ -32,9 +34,9 @@ function Field({
   return (
     <label className={`relative block ${className}`}>
       {textarea ? (
-        <textarea name={name} required={!optional} rows={5} placeholder={label} className={`${control} min-h-40 pt-7 pb-3`} />
+        <textarea name={name} required={!optional} rows={5} maxLength={maxLength} placeholder={label} className={`${control} min-h-40 pt-7 pb-3`} />
       ) : (
-        <input name={name} type={type} required={!optional} autoComplete={autoComplete} placeholder={label} className={`${control} h-14 pt-5`} />
+        <input name={name} type={type} maxLength={maxLength} required={!optional} autoComplete={autoComplete} placeholder={label} className={`${control} h-14 pt-5`} />
       )}
       <span className={float}>
         {label}
@@ -47,16 +49,31 @@ function Field({
 
 const c = contact.form
 
-// ponytail: no backend yet, so the form drafts an email instead of dropping the message. Swap for a form endpoint when one exists.
-export function ContactForm() {
-  const [sent, setSent] = useState(false)
+// andrewdeutsch.com's mail route serves all of Andrew's sites: JSON {name, email, message ≤ 2000, startedAt, form}.
+const ENDPOINT = 'https://andrewdeutsch.com/api/contact'
+const startedAt = Date.now() // the route drops anything sent within 1.5 s of page load as a bot
 
-  const onSubmit = (e: FormEvent<HTMLFormElement>) => {
+export function ContactForm() {
+  const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle')
+
+  const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>
-    const body = `${f.message}\n\n${f.name}${f.company ? `, ${f.company}` : ''}\n${f.email}`
-    window.location.href = `mailto:${COMPANY.email}?subject=${encodeURIComponent(`${c.emailSubject} ${f.name}`)}&body=${encodeURIComponent(body)}`
-    setSent(true)
+    const form = e.currentTarget
+    const f = Object.fromEntries(new FormData(form)) as Record<string, string>
+    const message = f.company ? `Company: ${f.company}\n\n${f.message}` : f.message
+    setStatus('sending')
+    try {
+      const res = await fetch(ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain' }, // CORS "simple request", no preflight
+        body: JSON.stringify({ name: f.name, email: f.email, message, startedAt, form: 'fangled' }),
+      })
+      if (!res.ok) throw new Error(String(res.status))
+      form.reset()
+      setStatus('sent')
+    } catch {
+      setStatus('error')
+    }
   }
 
   return (
@@ -64,21 +81,21 @@ export function ContactForm() {
       <p className="text-title text-ink">{c.title}</p>
       <p className="mt-1 text-small text-mute">{c.requiredNote}</p>
       <div className="mt-7 grid gap-3 sm:grid-cols-2">
-        <Field name="name" label={c.name} autoComplete="name" error={c.nameError} />
-        <Field name="email" label={c.email} type="email" autoComplete="email" error={c.emailError} />
-        <Field name="company" label={c.company} autoComplete="organization" optional className="sm:col-span-2" />
-        <Field name="message" label={c.message} textarea error={c.messageError} className="sm:col-span-2" />
+        <Field name="name" maxLength={100} label={c.name} autoComplete="name" error={c.nameError} />
+        <Field name="email" maxLength={254} label={c.email} type="email" autoComplete="email" error={c.emailError} />
+        <Field name="company" maxLength={100} label={c.company} autoComplete="organization" optional className="sm:col-span-2" />
+        <Field name="message" maxLength={1850} label={c.message} textarea error={c.messageError} className="sm:col-span-2" />
       </div>
       <div className="mt-7 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <Button type="submit" arrow className="h-12 px-6">{c.submit}</Button>
+        <Button type="submit" arrow disabled={status === 'sending'} className="h-12 px-6">{c.submit}</Button>
         <p className="text-caption text-mute sm:max-w-[26ch] sm:text-right">{c.note}</p>
       </div>
       <div aria-live="polite">
-        {sent && (
+        {(status === 'sent' || status === 'error') && (
           <p className="mt-6 flex animate-fade gap-3 rounded-2xl bg-sky-soft p-4 text-small text-ink">
-            <CircleCheck aria-hidden="true" className="h-5 w-5 shrink-0 text-brand" />
+            {status === 'sent' ? <CircleCheck aria-hidden="true" className="h-5 w-5 shrink-0 text-brand" /> : <CircleAlert aria-hidden="true" className="h-5 w-5 shrink-0 text-danger" />}
             <span>
-              {c.successText}{' '}
+              {status === 'sent' ? c.successText : c.errorText}{' '}
               <a href={`mailto:${COMPANY.email}`} className="font-medium text-brand underline underline-offset-2">{COMPANY.email}</a>.
             </span>
           </p>

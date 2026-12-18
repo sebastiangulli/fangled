@@ -37,8 +37,8 @@
     "messageError": "Tell us a little about what you need.",
     "optional": "(optional)",
     "submit": "Send message",
-    "note": "Opens your email app with the message ready to send.",
-    "successText": "Your email app should open with the message ready. If it didn’t, write to",
-    "emailSubject": "Strategy call request from"
+    "note": "We’ll reply by email.",
+    "successText": "Thanks, your message is on its way. If you need to add anything, write to",
+    "errorText": "We couldn’t send your message. Please try again, or write to"
   }
 }

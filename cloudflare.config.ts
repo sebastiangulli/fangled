@@ -10,7 +10,8 @@ export default defineConfig({
     observability: { enabled: true },
     domains: ["fangledgroup.com", "www.fangledgroup.com"],
     assets: {
-      notFoundHandling: "single-page-application",
+      // Anything that isn't a file reaches worker.js, which serves the app with a 200 or a real 404.
+      notFoundHandling: "none",
       runWorkerFirst: ["/api/*"],
     },
     env: {

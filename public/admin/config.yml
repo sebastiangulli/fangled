@@ -759,9 +759,9 @@ collections:
               - label: Message after sending
                 name: successText
                 widget: text
-              - label: Start of the email subject line
-                name: emailSubject
-                widget: string
+              - label: Message if sending fails
+                name: errorText
+                widget: text
       - name: privacy
         label: Privacy & legal
         file: src/content/privacy.json
